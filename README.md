@@ -5,8 +5,7 @@ Scripts orientados a la optimización de tiempo en el pentest asi como para CTFs
 ## Requisitos
 - Pensado inicialmente sobre Kali Linux
 - updog, nmap, searchsploit, kdialog
-- Obsidian-notes-rag
-- Ollama
+- Opcional: obsidian-notes-rag y Ollama, ver [INSTALL.md](INSTALL.md)
 
 ## Scripts
 
@@ -22,9 +21,11 @@ Scripts orientados a la optimización de tiempo en el pentest asi como para CTFs
   - Pregunta si buscar los servicios en las notas de Obsidian
 
 **Uso:**
-​```bash
+
+```bash
 ./Labs.sh <ip> <nombre>
-​```
+```
+
 ### Vector.sh
   - Recibe un archivo `.nmap` o directamente una IP
   - Si es una IP, pide el nombre, crea las carpetas, escanea y busca exploits con searchsploit
@@ -34,10 +35,12 @@ Scripts orientados a la optimización de tiempo en el pentest asi como para CTFs
   - Al final agrega notas relacionadas con `obsidian-rag`
 
 **Uso:**
+
 ```bash
 ./Vector.sh <ip>
 ./Vector.sh <archivo.nmap>
 ```
+
 ### Servidor.sh
   - Crea un Servidor http para transferir archivos desde linux hacia el target 
   - Lo hace desde `updog` como desde `python3` 
@@ -46,9 +49,10 @@ Scripts orientados a la optimización de tiempo en el pentest asi como para CTFs
   - al seleccionar el archivo a transferir lo  copia al portapapeles listo para pegar en el target.
 
 **Uso:**
-​```bash
+​
+```bash
 ./Servidor.sh <carpeta> <puerto>
-​```
+```
 
 ### Academy.sh
   Activa la vpn de HTB Academy directamente sin necesidad de desplazarse 
