@@ -5,6 +5,8 @@ Scripts orientados a la optimización de tiempo en el pentest asi como para CTFs
 ## Requisitos
 - Pensado inicialmente sobre Kali Linux
 - updog, nmap, searchsploit, kdialog
+- Obsidian-notes-rag
+- Ollama
 
 ## Scripts
 
@@ -15,15 +17,27 @@ Scripts orientados a la optimización de tiempo en el pentest asi como para CTFs
   - Activa las creaciones de Logs de cada terminal para un posterior reporte o writeup
   - Crea carpetas de trabajo con el nombre del Target
   - Realiza un NMAP rapido y guarda las respuestas para un proximo examen
-  - Comprueba la db de searchsploit este al dia
   - Busca los servicios activos en busca de una vulnerabilidad registrada
   - Activa un timer de una hora para cerrar la vpn y apagar los logs de las terminales.
+  - Pregunta si buscar los servicios en las notas de Obsidian
 
 **Uso:**
 ​```bash
 ./Labs.sh <ip> <nombre>
 ​```
+### Vector.sh
+  - Recibe un archivo `.nmap` o directamente una IP
+  - Si es una IP, pide el nombre, crea las carpetas, escanea y busca exploits con searchsploit
+  - Saca de cada puerto abierto el servicio y la version
+  - Busca en un vault de Obsidian las notas con el tag de ese puerto o servicio
+  - Las muestra en orden: nota del servicio, herramientas y teoria
+  - Al final agrega notas relacionadas con `obsidian-rag`
 
+**Uso:**
+```bash
+./Vector.sh <ip>
+./Vector.sh <archivo.nmap>
+```
 ### Servidor.sh
   - Crea un Servidor http para transferir archivos desde linux hacia el target 
   - Lo hace desde `updog` como desde `python3` 
