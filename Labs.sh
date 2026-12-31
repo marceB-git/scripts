@@ -58,7 +58,7 @@ if  ! grep 'mkdir $HOME/sessions' $HOME/.zshrc -q   ; then
 		#Empieza el script sesison
 
 		if [[ -z $SCRIPT  && $cheq_tun0 -eq 0 ]]; then
-			export SCRIPT='$HOME/sessions/${FILENAME}'
+			export SCRIPT="$HOME/sessions/${FILENAME}"
 			script_log -q -f "${SCRIPT}"
 		fi
 EOF
@@ -86,7 +86,7 @@ cat << 'OEF' > /tmp/timer.sh
 respuesta=0
 kdialog --msgbox "En una hora te pregunto si seguimos trabajando"/" Buen Hacking ;)"
 until [[ respuesta -eq 1 ]] ; do
-	sleep 36000
+	sleep 3600
 	kdialog --yesno "Queres seguir trabajando en la VPN de HTB?" 
 	respuesta=$?
 done
@@ -120,7 +120,7 @@ echo "======================================================="
 
 read -r search
 if [[ ${search} == "Y" ]] || [[ ${search} == "y" ]] ; then
-	$HOME/Escritorio/HTB/vpn/t2.sh $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/Version_${nombre}.nmap
+	$HOME/Escritorio/HTB/vpn/Vector.sh $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/Version_${nombre}.nmap
 elif [[ ${search} == "N" ]] || [[ ${search} == "n" ]] ; then
 	echo "Ok no se buscaran en notas"
 else

@@ -1,129 +1,87 @@
-#! /bin/bash
-ip="${1}"
-nombre="${2}"
-vpn="$HOME/Escritorio/HTB/vpn/machines_eu-2.ovpn"
-#verificamos si hay vpn de HTB
-if ! pgrep -f "${vpn}" > /dev/null ; then
-# Matar todas las openvpn
-	sudo pkill openvpn
-# Arrancar la vpn en otra ventana
-	konsole -e  sudo openvpn  ${vpn}  2>/dev/null &
+#!/bin/bash
+# script para devolver las notas donde se encuentran
+# los servicios de un nmap y lo guarde en obsidian por nombre
+# ademas de permitir buscar a traves de un pivoting
+
+#===========================================
+#ejemplo: ./Vector.sh ruta/Version_Layover.nmap 
+#ejemplo: ./Vector.sh ip
+#ejemplo: ./Vector.sh 445 usuarios spry paswword
+#===========================================
+
+vault="$HOME/Documentos/Obsidian Vault (2)/Obsidian Vault"
+Target="${1}"
+etapa="enum"
+
+# chekea si es ip y hace el nmap
+if   echo "${Target}" | grep -qE '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' ; then
+    echo "Ingresar nombre de maquina con ip '${Target}':"
+    read -r nombre
+    if [[ -n ${nombre} ]] ; then
+        mkdir $HOME/Escritorio/HTB/maquinas/${nombre}
+	    mkdir $HOME/Escritorio/HTB/maquinas/${nombre}/nmap
+	    mkdir $HOME/Escritorio/HTB/maquinas/${nombre}/script 
+	    cd $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/
+	    nmap -Pn -n -p- -T4 --min-rate 3000 ${Target} -oA ${nombre}
+        puertos_open=$(cat $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/${nombre}.nmap | grep open | grep -v Warning | awk -F'/' '{print $1}' | paste -sd,)
+	    nmap -Pn -n -p ${puertos_open} ${Target} -sV --version-intensity 9 -oA Version_${nombre} > /dev/null
+        Target=$HOME/Escritorio/HTB/maquinas/${nombre}/nmap/Version_${nombre}.nmap
+        searchsploit --nmap $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/Version_${nombre}.xml
+    else 
+        echo "Debe ingresar un nombre valido"
+        exit 1
+    fi
 fi
-# Cromprobar tun0 activa
-ip_tun0=1
-t=0
-until [[ ip_tun0 -eq 0 || t -eq 30 ]] ; do
-	ifconfig tun0 2>/dev/null > /dev/null
-	ip_tun0=$?
-	sleep 0.5
-	t=$((t+=1))
+
+# si no existe o no es .nmap, corta
+if [[ ! -f "$Target" ]] || [[ "$Target" != *'.nmap' ]] ; then
+    echo "==================================="
+    echo "= No hay un archivo .nmap cargado ="
+    echo "==================================="
+    exit 1
+fi
+
+
+
+# puertos abiertos, sin el parentesis, sin el ? y sin el ssl/
+lista=$(grep -E '^[0-9]+/.* open ' "$Target" | sed 's/(.*//' | sed 's/?$//' | sed 's/ssl\///')
+
+if [[ -z "$lista" ]] ; then
+    echo "No hay puertos abiertos en $Target"
+    exit 1
+fi
+
+# me paro en el vault, asi las rutas salen cortas
+cd "$vault" || exit 1
+
+echo "$lista" | while read -r puerto estado servicio version; do
+    # si en mis notas tiene otro nombre, lo agrego
+    extra=""
+    case "$servicio" in
+        ms-wbt-server)              extra="rdp" ;;
+        microsoft-ds|netbios-ssn)   extra="smb" ;;
+        ms-sql-s)                   extra="mssql" ;;
+        wsman)                      extra="winrm" ;;
+        msrpc)                      extra="rpc" ;;
+        domain)                     extra="dns" ;;
+        kerberos-sec)               extra="kerberos" ;;
+    esac
+    nombre="${extra:-$servicio}"
+
+    # tag del puerto o tag del servicio
+    tags="(#$puerto|#$nombre)( |$)"
+
+    echo
+    echo "==================================="
+    echo "= $puerto - $nombre $version"
+    echo "==================================="
+    echo "--- 1. Nota del servicio"
+    grep -rlE --include="*.md" "$tags" Servicios
+    echo "--- 2. Herramientas"
+    grep -rlE --include="*.md" "$tags" Herramientas
+    echo "--- 3. Pentest"
+    grep -rlE --include="*.md" "$tags" Pentest
+    echo "--- 4. Relacionado"
+    obsidian-rag search "$puerto $servicio $extra $version $etapa" -n 5
 done
-
-# Si no levanta sale del script
-if [[ ! ip_tun0 -eq 0 ]] ; then 
-	echo "Imposible Activar VPN"
-	exit 1
-fi
-echo '================================='
-echo '=           Vpn Activa          ='
-echo '================================='
-#Ping al Target
-c=0
-p=1
-until [[ p -eq 0 || c -eq 20 ]] ; do
-        ping -c1 ${ip} -w 1  > /dev/null
-        p=$?
-        c=$((c+=1))
-done
-
-if ! [[ p -eq 0 ]] ; then
-	echo "Ping no responde"
-	exit 1
-fi
-
-
-
-#verifica ./zshrc
-if  ! grep 'mkdir $HOME/sessions' $HOME/.zshrc -q   ; then 
-# Creacion logs
-	cat << 'EOF' >> $HOME/.zshrc
-		FILENAME=$(date +%m_%d_%Y_%H:%M:%S).log
-		cheq_tun0=1
-		if [[ ! -d $HOME/sessions ]]; then
-			mkdir $HOME/sessions
-		fi
-		ifconfig tun0 2>/dev/null > /dev/null
-		cheq_tun0=$?
-
-		#Empieza el script sesison
-
-		if [[ -z $SCRIPT  && $cheq_tun0 -eq 0 ]]; then
-			export SCRIPT="$HOME/sessions/${FILENAME}"
-			script_log -q -f "${SCRIPT}"
-		fi
-EOF
-fi
-
-
-# Creacion carpetas y primer ping rapido
-if [[ ! -d  $HOME/Escritorio/HTB/maquinas/${nombre} ]]; then
-	mkdir $HOME/Escritorio/HTB/maquinas/${nombre}
-	mkdir $HOME/Escritorio/HTB/maquinas/${nombre}/nmap
-	mkdir $HOME/Escritorio/HTB/maquinas/${nombre}/script 
-	cd $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/
-	nmap -Pn -n -p- -T4 --min-rate 3000 ${ip} -oA ${nombre}
-	puertos_open=$(cat $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/${nombre}.nmap | grep open | grep -v Warning | awk -F'/' '{print $1}' | paste -sd,)
-	nmap -Pn -n -p ${puertos_open} ${ip} -sV --version-intensity 9 -oA Version_${nombre} > /dev/null
-	grep -E '^[0-9]+/.*open' Version_${nombre}.nmap
-	else 
-	cd $HOME/Escritorio/HTB/maquinas/${nombre}
-fi
-
-# Creacion del script del timer para matar el openvpn 
-cat << 'OEF' > /tmp/timer.sh
-#! /bin/bash
-
-respuesta=0
-kdialog --msgbox "En una hora te pregunto si seguimos trabajando"/" Buen Hacking ;)"
-until [[ respuesta -eq 1 ]] ; do
-	sleep 3600
-	kdialog --yesno "Queres seguir trabajando en la VPN de HTB?" 
-	respuesta=$?
-done
-sudo pkill openvpn
-kdialog --msgbox "Hasta la proxima"
-exit 1
-OEF
-chmod u+x /tmp/timer.sh
-nohup /tmp/timer.sh  2>/dev/null > /dev/null & 
-
-
-FILENAME=$(date +%m_%d_%Y_%H:%M:%S).log
-if [[ ! -d $HOME/sessions ]]; then
-	mkdir $HOME/sessions
-fi
-
-#Empieza el script sesison
-
-if [[ -z $SCRIPT ]]; then
-	export SCRIPT="$HOME/sessions/${FILENAME}"
-	script_log -q -f "${SCRIPT}"
-fi
-# Buscando vulnerabilidades
-
-searchsploit --nmap $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/Version_${nombre}.xml
-echo "======================================================="
-echo "=                                                     ="
-echo "=         Hacer Busqueda en Notas Obsidian?           ="
-echo "=                  (Y)      (N)                       ="
-echo "======================================================="
-
-read -r search
-if [[ ${search} == "Y" ]] || [[ ${search} == "y" ]] ; then
-	$HOME/Escritorio/HTB/vpn/t2.sh $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/Version_${nombre}.nmap
-elif [[ ${search} == "N" ]] || [[ ${search} == "n" ]] ; then
-	echo "Ok no se buscaran en notas"
-else
-	echo "No se ingreso correctamente y el programa se va a cerrar"
-fi
 
