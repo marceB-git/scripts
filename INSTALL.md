@@ -7,7 +7,7 @@ Todo corre en local, sin enviar las notas a ningun lado.
 |      Programa        |       Version       |  
 |----------------------|---------------------|
 | obsidian-notes-rag   |        1.4.3        |
-| chonkie              |        1.7.0        |  *(con la 2.0 no arranca) |
+| chonkie              |        1.7.0    *(con la 2.0 no arranca)      | 
 | Ollama               |        0.40.26      |
 | Modelo               |   nomic-embed-text  |
 
