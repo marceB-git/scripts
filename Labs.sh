@@ -1,13 +1,14 @@
 #! /bin/bash
 ip="${1}"
 nombre="${2}"
+vpn="$HOME/Escritorio/HTB/vpn/machines_eu-2.ovpn"
+#verificamos si hay vpn de HTB
+if ! pgrep -f "${vpn}" > /dev/null ; then
 # Matar todas las openvpn
-sudo pkill openvpn
-
-
+	sudo pkill openvpn
 # Arrancar la vpn en otra ventana
-konsole -e  'sudo searchsploit -u &&  openvpn  ~/Escritorio/HTB/vpn/machines_eu-2.ovpn  2>/dev/null & '
-
+	konsole -e  sudo openvpn  ${vpn}  2>/dev/null &
+fi
 # Cromprobar tun0 activa
 ip_tun0=1
 t=0
@@ -43,13 +44,13 @@ fi
 
 
 #verifica ./zshrc
-if  ! grep "mkdir ~/sessions" ~/.zshrc -q   ; then 
+if  ! grep 'mkdir $HOME/sessions' $HOME/.zshrc -q   ; then 
 # Creacion logs
-	cat << 'EOF' >> ~/.zshrc
+	cat << 'EOF' >> $HOME/.zshrc
 		FILENAME=$(date +%m_%d_%Y_%H:%M:%S).log
 		cheq_tun0=1
-		if [[ ! -d ~/sessions ]]; then
-			mkdir ~/sessions
+		if [[ ! -d $HOME/sessions ]]; then
+			mkdir $HOME/sessions
 		fi
 		ifconfig tun0 2>/dev/null > /dev/null
 		cheq_tun0=$?
@@ -57,7 +58,7 @@ if  ! grep "mkdir ~/sessions" ~/.zshrc -q   ; then
 		#Empieza el script sesison
 
 		if [[ -z $SCRIPT  && $cheq_tun0 -eq 0 ]]; then
-			export SCRIPT="~/sessions/${FILENAME}"
+			export SCRIPT='$HOME/sessions/${FILENAME}'
 			script_log -q -f "${SCRIPT}"
 		fi
 EOF
@@ -65,20 +66,18 @@ fi
 
 
 # Creacion carpetas y primer ping rapido
-if [[ ! -d  ~/Escritorio/HTB/maquinas/${nombre} ]]; then
-	mkdir ~/Escritorio/HTB/maquinas/${nombre}
-	mkdir ~/Escritorio/HTB/maquinas/${nombre}/nmap
-	mkdir ~/Escritorio/HTB/maquinas/${nombre}/script 
-	cd ~/Escritorio/HTB/maquinas/${nombre}/nmap/
+if [[ ! -d  $HOME/Escritorio/HTB/maquinas/${nombre} ]]; then
+	mkdir $HOME/Escritorio/HTB/maquinas/${nombre}
+	mkdir $HOME/Escritorio/HTB/maquinas/${nombre}/nmap
+	mkdir $HOME/Escritorio/HTB/maquinas/${nombre}/script 
+	cd $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/
 	nmap -Pn -n -p- -T4 --min-rate 3000 ${ip} -oA ${nombre}
-	puertos_open=$(cat ~/Escritorio/HTB/maquinas/${nombre}/nmap/${nombre}.nmap | grep open | grep -v Warning | awk -F'/' '{print $1}' | paste -sd,)
+	puertos_open=$(cat $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/${nombre}.nmap | grep open | grep -v Warning | awk -F'/' '{print $1}' | paste -sd,)
 	nmap -Pn -n -p ${puertos_open} ${ip} -sV --version-intensity 9 -oA Version_${nombre} > /dev/null
 	grep -E '^[0-9]+/.*open' Version_${nombre}.nmap
 	else 
-	cd ~/Escritorio/HTB/maquinas/${nombre}
+	cd $HOME/Escritorio/HTB/maquinas/${nombre}
 fi
-
-searchsploit --nmap ~/Escritorio/HTB/maquinas/${nombre}/nmap/Version_${nombre}.xml
 
 # Creacion del script del timer para matar el openvpn 
 cat << 'OEF' > /tmp/timer.sh
@@ -87,7 +86,7 @@ cat << 'OEF' > /tmp/timer.sh
 respuesta=0
 kdialog --msgbox "En una hora te pregunto si seguimos trabajando"/" Buen Hacking ;)"
 until [[ respuesta -eq 1 ]] ; do
-	sleep 3600
+	sleep 36000
 	kdialog --yesno "Queres seguir trabajando en la VPN de HTB?" 
 	respuesta=$?
 done
@@ -100,14 +99,31 @@ nohup /tmp/timer.sh  2>/dev/null > /dev/null &
 
 
 FILENAME=$(date +%m_%d_%Y_%H:%M:%S).log
-		if [[ ! -d ~/sessions ]]; then
-			mkdir ~/sessions
-		fi
+if [[ ! -d $HOME/sessions ]]; then
+	mkdir $HOME/sessions
+fi
 
-		#Empieza el script sesison
+#Empieza el script sesison
 
-		if [[ -z $SCRIPT ]]; then
-			export SCRIPT="~/sessions/${FILENAME}"
-			script_log -q -f "${SCRIPT}"
-		fi
+if [[ -z $SCRIPT ]]; then
+	export SCRIPT="$HOME/sessions/${FILENAME}"
+	script_log -q -f "${SCRIPT}"
+fi
+# Buscando vulnerabilidades
+
+searchsploit --nmap $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/Version_${nombre}.xml
+echo "======================================================="
+echo "=                                                     ="
+echo "=         Hacer Busqueda en Notas Obsidian?           ="
+echo "=                  (Y)      (N)                       ="
+echo "======================================================="
+
+read -r search
+if [[ ${search} == "Y" ]] || [[ ${search} == "y" ]] ; then
+	$HOME/Escritorio/HTB/vpn/t2.sh $HOME/Escritorio/HTB/maquinas/${nombre}/nmap/Version_${nombre}.nmap
+elif [[ ${search} == "N" ]] || [[ ${search} == "n" ]] ; then
+	echo "Ok no se buscaran en notas"
+else
+	echo "No se ingreso correctamente y el programa se va a cerrar"
+fi
 
