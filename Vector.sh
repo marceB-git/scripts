@@ -6,7 +6,7 @@
 #===========================================
 #ejemplo: ./Vector.sh ruta/Version_Layover.nmap 
 #ejemplo: ./Vector.sh ip
-#ejemplo: ./Vector.sh 445 usuarios spry paswword
+#ejemplo: ./Vector.sh 445 usuarios spry paswword (proximamente)
 #===========================================
 
 vault="$HOME/Documentos/Obsidian Vault (2)/Obsidian Vault"
